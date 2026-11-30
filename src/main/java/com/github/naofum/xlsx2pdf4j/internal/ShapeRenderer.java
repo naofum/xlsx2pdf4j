@@ -47,6 +47,7 @@ import com.github.naofum.xlsx2pdf4j.internal.drawingml.ShapePainter;
 import com.github.naofum.xlsx2pdf4j.internal.drawingml.ShapeTextBody;
 import com.github.naofum.xlsx2pdf4j.internal.drawingml.TextInsets;
 import com.github.naofum.xlsx2pdf4j.internal.drawingml.PresetGeometry;
+import com.github.naofum.xlsx2pdf4j.internal.drawingml.PresetDefinitions;
 import org.openxmlformats.schemas.drawingml.x2006.main.CTGeomGuide;
 import org.openxmlformats.schemas.drawingml.x2006.main.CTGroupTransform2D;
 import org.openxmlformats.schemas.drawingml.x2006.main.CTNonVisualConnectorProperties;
@@ -507,13 +508,6 @@ public final class ShapeRenderer {
             case ShapeTypes.FLOW_CHART_INTERNAL_STORAGE -> flowChartInternalDetail(rect);
             case ShapeTypes.FLOW_CHART_MAGNETIC_DRUM -> flowChartMagneticDrumDetail(rect);
             case ShapeTypes.FLOW_CHART_PREDEFINED_PROCESS -> flowChartPredefinedProcessDetail(rect);
-            case ShapeTypes.RIBBON -> ribbonDetail(rect, false);
-            case ShapeTypes.RIBBON_2 -> ribbonDetail(rect, true);
-            case ShapeTypes.ELLIPSE_RIBBON -> ellipseRibbonDetail(rect, false);
-            case ShapeTypes.ELLIPSE_RIBBON_2 -> ellipseRibbonDetail(rect, true);
-            case ShapeTypes.LEFT_RIGHT_RIBBON -> leftRightRibbonDetail(rect);
-            case ShapeTypes.VERTICAL_SCROLL -> scrollDetail(rect, true);
-            case ShapeTypes.HORIZONTAL_SCROLL -> scrollDetail(rect, false);
             case ShapeTypes.SMILEY_FACE -> smileyDetail(rect);
             case ShapeTypes.NO_SMOKING -> null;
             case ShapeTypes.CHART_PLUS, ShapeTypes.CHART_STAR, ShapeTypes.CHART_X ->
@@ -574,7 +568,13 @@ public final class ShapeRenderer {
         CTShapeProperties properties = shape.getCTShape() == null
                 ? null : shape.getCTShape().getSpPr();
         if (properties == null || properties.getCustGeom() == null) {
-            return null;
+            // ECMA-376 preset definitions  replace the
+            // hand-written approximations in PresetGeometry.
+            PresetShape preset = XlsxPresetShapes.from(shapeType(shape));
+            return PresetDefinitions.isDefined(preset)
+                    ? PresetDefinitions.create(preset, rect.x, rect.y, rect.width,
+                    rect.height, (name, fallback) -> shapeAdjust(shape, name, fallback))
+                    : null;
         }
         Element root = (Element) properties.getCustGeom().getDomNode();
         return CustomGeometryParser.parse(root, rect.x, rect.y, rect.width, rect.height);
@@ -1952,65 +1952,6 @@ public final class ShapeRenderer {
         top.append(new Ellipse2D.Double(
                 rect.x, rect.y, rect.width, y1 * 2d), false);
         return List.of(new PresetFill(top, "lighten"));
-    }
-
-
-
-    private Shape ribbonDetail(Rect rect, boolean inverted) {
-        Path2D path = new Path2D.Double();
-        addFoldLine(path, rect, 0.14, 0.38, 0.88);
-        addFoldLine(path, rect, 0.86, 0.38, 0.88);
-        return inverted ? flipVertical(path, rect.y + rect.height / 2d) : path;
-    }
-
-
-    private Shape ellipseRibbonDetail(Rect rect, boolean inverted) {
-        Path2D path = new Path2D.Double();
-        addFoldLine(path, rect, 0.08, 0.63, 0.90);
-        addFoldLine(path, rect, 0.92, 0.63, 0.90);
-        path.moveTo(rect.x + rect.width * 0.12, rect.y + rect.height * 0.57);
-        path.quadTo(rect.x + rect.width / 2d, rect.y + rect.height * 0.12,
-                rect.x + rect.width * 0.88, rect.y + rect.height * 0.57);
-        return inverted ? flipVertical(path, rect.y + rect.height / 2d) : path;
-    }
-
-
-    private Shape leftRightRibbonDetail(Rect rect) {
-        Path2D path = new Path2D.Double();
-        addFoldLine(path, rect, 0.18, 0.25, 0.75);
-        addFoldLine(path, rect, 0.82, 0.25, 0.75);
-        return path;
-    }
-
-
-    private Shape scrollDetail(Rect rect, boolean vertical) {
-        Path2D path = new Path2D.Double();
-        if (vertical) {
-            path.moveTo(rect.x + rect.width * 0.08, rect.y + rect.height * 0.20);
-            path.lineTo(rect.x + rect.width * 0.92, rect.y + rect.height * 0.20);
-            path.moveTo(rect.x + rect.width * 0.08, rect.y + rect.height * 0.80);
-            path.lineTo(rect.x + rect.width * 0.92, rect.y + rect.height * 0.80);
-            path.moveTo(rect.x + rect.width * 0.18, rect.y + rect.height * 0.20);
-            path.lineTo(rect.x + rect.width * 0.18, rect.y + rect.height * 0.80);
-            path.moveTo(rect.x + rect.width * 0.82, rect.y + rect.height * 0.20);
-            path.lineTo(rect.x + rect.width * 0.82, rect.y + rect.height * 0.80);
-        } else {
-            path.moveTo(rect.x + rect.width * 0.20, rect.y + rect.height * 0.08);
-            path.lineTo(rect.x + rect.width * 0.20, rect.y + rect.height * 0.92);
-            path.moveTo(rect.x + rect.width * 0.80, rect.y + rect.height * 0.08);
-            path.lineTo(rect.x + rect.width * 0.80, rect.y + rect.height * 0.92);
-            path.moveTo(rect.x + rect.width * 0.20, rect.y + rect.height * 0.18);
-            path.lineTo(rect.x + rect.width * 0.80, rect.y + rect.height * 0.18);
-            path.moveTo(rect.x + rect.width * 0.20, rect.y + rect.height * 0.82);
-            path.lineTo(rect.x + rect.width * 0.80, rect.y + rect.height * 0.82);
-        }
-        return path;
-    }
-
-    private static void addFoldLine(Path2D path, Rect rect, double x,
-                                    double fromY, double toY) {
-        path.moveTo(rect.x + rect.width * x, rect.y + rect.height * fromY);
-        path.lineTo(rect.x + rect.width * x, rect.y + rect.height * toY);
     }
 
 

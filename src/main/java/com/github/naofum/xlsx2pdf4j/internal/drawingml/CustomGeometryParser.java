@@ -40,6 +40,24 @@ public final class CustomGeometryParser {
 
     public static CustomGeometry parse(Element root, double frameX, double frameY,
                                        double frameWidth, double frameHeight) {
+        return parse(root, frameX, frameY, frameWidth, frameHeight, null);
+    }
+
+    /**
+     * Parses an ECMA-376 preset shape definition. Path coordinates are in the
+     * shape's own units, guides are evaluated in document order (a guide may be
+     * redefined), and {@code adjustments} override the {@code avLst} defaults.
+     */
+    public static CustomGeometry parsePreset(Element root, double frameX, double frameY,
+                                             double frameWidth, double frameHeight,
+                                             ShapeAdjustments adjustments) {
+        return parse(root, frameX, frameY, frameWidth, frameHeight,
+                adjustments == null ? ShapeAdjustments.NONE : adjustments);
+    }
+
+    private static CustomGeometry parse(Element root, double frameX, double frameY,
+                                        double frameWidth, double frameHeight,
+                                        ShapeAdjustments preset) {
         if (root == null) {
             return null;
         }
@@ -52,14 +70,23 @@ public final class CustomGeometryParser {
             if (!(node instanceof Element pathElement) || !"path".equals(localName(pathElement))) {
                 continue;
             }
-            double pathWidth = number(pathElement.getAttribute("w"), 21600);
-            double pathHeight = number(pathElement.getAttribute("h"), 21600);
+            double pathWidth = number(pathElement.getAttribute("w"),
+                    preset != null ? frameWidth : 21600);
+            double pathHeight = number(pathElement.getAttribute("h"),
+                    preset != null ? frameHeight : 21600);
             if (pathWidth <= 0 || pathHeight <= 0) {
                 pathWidth = Math.max(1, frameWidth);
                 pathHeight = Math.max(1, frameHeight);
             }
-            Map<String, String> formulas = customFormulas(root);
-            Map<String, Double> builtins = customBuiltins(pathWidth, pathHeight);
+            Map<String, String> formulas;
+            Map<String, Double> builtins;
+            if (preset != null) {
+                formulas = Map.of();
+                builtins = presetGuides(root, frameWidth, frameHeight, preset);
+            } else {
+                formulas = customFormulas(root);
+                builtins = customBuiltins(pathWidth, pathHeight);
+            }
             Path2D path = new Path2D.Double();
             boolean hasPoint = false;
             for (Node child = pathElement.getFirstChild(); child != null; child = child.getNextSibling()) {
@@ -130,7 +157,11 @@ public final class CustomGeometryParser {
                         }
                         // DrawingML angles increase clockwise with y pointing
                         // down; Java2D uses the opposite sweep direction.
-                        double angle = Math.toRadians(start);
+                        // The start angle is the visual angle of the ellipse
+                        // point; convert it to the parametric angle.
+                        double visual = Math.toRadians(start);
+                        double angle = Math.atan2(Math.sin(visual) * rx,
+                                Math.cos(visual) * ry);
                         double centerX = current.getX() - rx * Math.cos(angle);
                         double centerY = current.getY() - ry * Math.sin(angle);
                         path.append(new Arc2D.Double(centerX - rx, centerY - ry,
@@ -191,8 +222,44 @@ public final class CustomGeometryParser {
         return formulas;
     }
 
+    /**
+     * Evaluates avLst and gdLst in order against the real shape size. Later
+     * guides may reuse a name, so values are resolved eagerly.
+     */
+    private static Map<String, Double> presetGuides(Element root, double w, double h,
+                                                    ShapeAdjustments adjustments) {
+        Map<String, Double> values = customBuiltins(w, h);
+        for (String listName : new String[]{"avLst", "gdLst"}) {
+            Element list = directChild(root, listName);
+            if (list == null) {
+                continue;
+            }
+            for (Node node = list.getFirstChild(); node != null; node = node.getNextSibling()) {
+                if (!(node instanceof Element guide) || !"gd".equals(localName(guide))) {
+                    continue;
+                }
+                String name = guide.getAttribute("name");
+                double value = evalFormula(guide.getAttribute("fmla"), Map.of(), values,
+                        new HashSet<>());
+                if ("avLst".equals(listName)) {
+                    value = adjustments.value(name, value);
+                }
+                values.put(name, value);
+            }
+        }
+        return values;
+    }
+
     private static Map<String, Double> customBuiltins(double w, double h) {
         Map<String, Double> values = new HashMap<>();
+        values.put("wd5", w / 5d);
+        values.put("wd6", w / 6d);
+        values.put("wd10", w / 10d);
+        values.put("wd32", w / 32d);
+        values.put("hd5", h / 5d);
+        values.put("hd6", h / 6d);
+        values.put("hd10", h / 10d);
+        values.put("hd32", h / 32d);
         values.put("w", w);
         values.put("h", h);
         values.put("l", 0d);

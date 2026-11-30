@@ -99,6 +99,11 @@ public final class ShapePainter {
         DrawingStyle style = shape.style() == null ? new DrawingStyle() : shape.style();
         CustomGeometry custom = shape.customGeometry();
         Shape geometry = shape.geometry();
+        if (custom == null && geometry == null && shape.preset() != null) {
+            custom = PresetDefinitions.create(shape.preset(),
+                    frame.getX(), frame.getY(), frame.getWidth(), frame.getHeight(),
+                    shape.adjustments());
+        }
         if (geometry == null && shape.preset() != null) {
             geometry = PresetGeometry.create(shape.preset(),
                     frame.getX(), frame.getY(), frame.getWidth(), frame.getHeight(),
