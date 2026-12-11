@@ -37,7 +37,7 @@ Maven のリポジトリ設定:
 <dependency>
     <groupId>com.github.naofum</groupId>
     <artifactId>xlsx2pdf4j</artifactId>
-    <version>v1.2.0</version>
+    <version>v1.2.1</version>
 </dependency>
 ```
 
@@ -49,11 +49,11 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.naofum:xlsx2pdf4j:v1.2.0'
+    implementation 'com.github.naofum:xlsx2pdf4j:v1.2.1'
 }
 ```
 
-DOCX対応、行高の自動拡張、`applyBorder` 未設定時の罫線表示、PDFメタデータ設定、PDFしおり、PowerPoint・Wordベクター出力、`normAutofit` 対応を含む `v1.2.0` は、タグ作成後にJitPackから取得できます。JitPackのMavenを3.9.11に固定するため、Maven Wrapperを同梱しています。
+DOCX対応、行高の自動拡張、`applyBorder` 未設定時の罫線表示、PDFメタデータ設定、PDFしおり、PowerPoint・Wordベクター出力、`normAutofit` 対応を含む `v1.2.1` は、タグ作成後にJitPackから取得できます。JitPackのMavenを3.9.11に固定するため、Maven Wrapperを同梱しています。
 
 Java:
 
