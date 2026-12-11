@@ -3,9 +3,9 @@
 Excel（`.xlsx` / `.xlsm`）、PowerPoint（`.pptx` / `.pptm`）、Word（`.docx` / `.docm`）を Office / LibreOffice に依存せず PDF に変換する Java ライブラリです。
 
 - 入力: `.xlsx` / `.xlsm` / `.pptx` / `.pptm` / `.docx` / `.docm`（マクロは無視）
-- 出力: ページ単位のラスタ画像を埋め込んだ PDF
-- 描画: Apache POI + Java2D + Apache PDFBox + XChart
-- 見た目はページ画像、検索・コピー用の不可視テキスト層を付与
+- 出力: ページ単位のラスタ画像、またはPowerPointのベクター出力（オプトイン）を埋め込んだ PDF
+- 描画: Apache POI + Java2D + Apache PDFBox + pdfbox-graphics2d + XChart
+- 検索・コピー用の不可視テキスト層を付与
 - Java 17 以上
 
 ## ビルド
@@ -53,7 +53,7 @@ dependencies {
 }
 ```
 
-DOCX対応、行高の自動拡張、`applyBorder` 未設定時の罫線表示、PDFメタデータ設定、PDFしおりを含む `v1.2.0` は、タグ作成後にJitPackから取得できます。JitPackのMavenを3.9.11に固定するため、Maven Wrapperを同梱しています。
+DOCX対応、行高の自動拡張、`applyBorder` 未設定時の罫線表示、PDFメタデータ設定、PDFしおり、PowerPointベクター出力を含む `v1.2.0` は、タグ作成後にJitPackから取得できます。JitPackのMavenを3.9.11に固定するため、Maven Wrapperを同梱しています。
 
 Java:
 
@@ -98,6 +98,19 @@ System.out.println(result.warnings());
 ```
 
 `slides(2, 4)` または `slide(2)` で1始まりのスライド番号を指定できます。非表示スライドは、明示的に選択した場合だけ変換されます。PPTXの失敗は `Pptx2PdfException` で通知されます。
+
+#### PowerPoint ベクター出力
+
+`vectorOutput(true)` を指定すると、スライドをページ画像ではなくベクター図形とテキストアウトラインとしてPDFに書き出します。埋め込み画像はラスタのままです。
+
+```java
+Pptx2Pdf.convert(input, output,
+        PptxConversionOptions.builder()
+                .vectorOutput(true)
+                .build());
+```
+
+既定は従来どおりラスタ出力です。ベクター出力では `dpi` はスライド全体の解像度には使われません。検索・コピー用の不可視テキスト層は従来どおり付与されます。
 
 Word:
 
@@ -213,6 +226,7 @@ Docx2Pdf.convert(input, output,
 | `slides` | すべての表示スライド | 変換対象スライド番号（1始まり） |
 | `pdfMetadata` | 未指定 | PDFのTitle/Author/Subject/Keywords/Creator/Producer/日時 |
 | `slideBookmarks` | `false` | スライドタイトルをPDFしおりとして追加 |
+| `vectorOutput` | `false` | スライドをベクター図形・テキストアウトラインで出力 |
 
 ### Word の主なオプション（`DocxConversionOptions`）
 
@@ -280,7 +294,8 @@ Docx2Pdf.convert(input, output,
 
 ### PowerPoint
 
-- `.pptx` / `.pptm` のスライドをページ画像として PDF 化
+- `.pptx` / `.pptm` のスライドをページ画像（既定）またはベクターとして PDF 化
+- `vectorOutput(true)` で図形・テキストをベクター化（埋め込み画像はラスタのまま）
 - スライドマスター、レイアウト、背景、スライド番号、日付プレースホルダー
 - テキスト、箇条書き、段落、オートシェイプ、コネクタ、グループ、画像、表
 - グラフは XChart で上書き描画（縦棒・横棒・折れ線・エリア・円・ドーナツ）
@@ -339,6 +354,10 @@ Docx2Pdf.convert(input, output,
 - 表の罫線・表スタイルは完全には再現されない場合がある
 - グラフの軸ラベル・余白・凡例位置は XChart のレイアウトで近似される
 - 表・画像・グループは POI の描画に依存するため、複雑な表や効果は近似になる場合がある
+- ベクター出力のテキストはアウトライン化されるため、検索・コピーは不可視テキスト層に依存する
+- ベクター出力でも埋め込み画像・写真はラスタのまま。透明度の一部は近似になる
+- ベクター出力では `dpi` はスライド全体の解像度には使われない
+- ベクター出力は図形・テキストが多いスライドで、ラスタ出力よりファイルサイズが大きくなる場合がある
 
 ### Word
 
@@ -380,7 +399,7 @@ PowerPoint:
 - `testdata/validation/sample2.pptx`: 画像、表＋グラフ、グループ（3スライド）
 - `testdata/validation/sample3.pptx`: 角丸図形・矢印コネクタ・テキストボックス（1スライド）
 
-すべて16:9（960×540pt）です。`PptxConversionTest` が変換、ページ数、テキスト層、非表示スライドの扱いを確認します。
+すべて16:9（960×540pt）です。`PptxConversionTest` が変換、ページ数、テキスト層、非表示スライドの扱いを確認します。`PptxVectorOutputTest` がベクター出力のPDFフォームとラスタ画像の扱いを確認します。
 
 Word:
 

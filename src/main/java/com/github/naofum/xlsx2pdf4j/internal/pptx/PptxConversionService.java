@@ -97,10 +97,19 @@ public final class PptxConversionService {
                 for (XSLFSlide slide : selected.values()) {
                     List<PlacedText> textLayer = options.textLayerMode() == TextLayerMode.INVISIBLE
                             ? new ArrayList<>() : null;
-                    BufferedImage image = PptxSlideRenderer.render(presentation, slide,
-                            options.dpi(), charts, textLayer, warnings);
-                    checkStrict(options, warnings);
-                    pdf.addPage(image, pageSize.getWidth(), pageSize.getHeight(), textLayer);
+                    if (options.vectorOutput()) {
+                        pdf.addVectorPage(pageSize.getWidth(), pageSize.getHeight(),
+                                g2 -> PptxSlideRenderer.drawVector(presentation, slide, g2,
+                                        charts, textLayer, warnings),
+                                textLayer);
+                        checkStrict(options, warnings);
+                    } else {
+                        BufferedImage image = PptxSlideRenderer.render(presentation, slide,
+                                options.dpi(), charts, textLayer, warnings);
+                        checkStrict(options, warnings);
+                        pdf.addPage(image, pageSize.getWidth(), pageSize.getHeight(), textLayer);
+                        image.flush();
+                    }
                     if (options.slideBookmarks()) {
                         String title = slide.getTitle();
                         if (title != null && !title.isBlank()) {
@@ -108,7 +117,6 @@ public final class PptxConversionService {
                         }
                     }
                     physicalPage++;
-                    image.flush();
                 }
                 pdf.finish(fileName);
                 long size = Files.size(absoluteOutput);

@@ -25,6 +25,7 @@
         <maven.compiler.release>17</maven.compiler.release>
         <poi.version>5.5.1</poi.version>
         <pdfbox.version>3.0.8</pdfbox.version>
+        <pdfbox.graphics2d.version>3.0.5</pdfbox.graphics2d.version>
         <xchart.version>4.0.4</xchart.version>
         <slf4j.version>2.0.20</slf4j.version>
         <junit.version>5.11.4</junit.version>
@@ -41,6 +42,11 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>${pdfbox.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>de.rototor.pdfbox</groupId>
+            <artifactId>graphics2d</artifactId>
+            <version>${pdfbox.graphics2d.version}</version>
         </dependency>
         <dependency>
             <groupId>org.knowm.xchart</groupId>

@@ -81,6 +81,13 @@ class PptxConversionOptionsTest {
     }
 
     @Test
+    void vectorOutputIsOptIn() {
+        assertThat(PptxConversionOptions.defaults().vectorOutput()).isFalse();
+        assertThat(PptxConversionOptions.builder().vectorOutput(true).build().vectorOutput())
+                .isTrue();
+    }
+
+    @Test
     void rejectsInvalidValues() {
         assertThatThrownBy(() -> PptxConversionOptions.builder().dpi(71))
                 .isInstanceOf(IllegalArgumentException.class);

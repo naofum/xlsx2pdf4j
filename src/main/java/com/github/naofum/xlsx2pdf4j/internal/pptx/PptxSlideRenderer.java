@@ -55,17 +55,7 @@ public final class PptxSlideRenderer {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D g2 = image.createGraphics();
         try {
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS,
-                    RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_RENDERING,
-                    RenderingHints.VALUE_RENDER_QUALITY);
-            g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,
-                    RenderingHints.VALUE_STROKE_PURE);
-            g2.setRenderingHint(Drawable.FONT_HANDLER, new PptxFontManager());
+            configureGraphics(g2);
             g2.setColor(Color.WHITE);
             g2.fillRect(0, 0, width, height);
             g2.scale(scale, scale);
@@ -74,18 +64,59 @@ public final class PptxSlideRenderer {
                 PptxTextLayer.collect(slide, textLayer);
             }
 
-            try {
-                slide.draw(g2);
-            } catch (RuntimeException e) {
-                warnings.add(new ConversionWarning(WarningCode.SHAPE_UNSUPPORTED,
-                        "Slide " + slide.getSlideNumber(), null,
-                        "failed to render slide: " + e.getMessage()));
-            }
+            drawSlide(slide, g2, warnings);
             drawCharts(g2, slide, charts, textLayer, warnings);
         } finally {
             g2.dispose();
         }
         return image;
+    }
+
+    /**
+     * Draws a slide into a vector Graphics2D. Coordinates are in points and are
+     * not scaled by DPI. Embedded images are still written as raster images.
+     */
+    public static void drawVector(XMLSlideShow presentation, XSLFSlide slide,
+                                  Graphics2D g2, ChartRenderer charts,
+                                  List<PlacedText> textLayer,
+                                  List<ConversionWarning> warnings) {
+        Dimension size = presentation.getPageSize();
+        configureGraphics(g2);
+        g2.setColor(Color.WHITE);
+        g2.fillRect(0, 0, (int) Math.ceil(size.getWidth()),
+                (int) Math.ceil(size.getHeight()));
+
+        if (textLayer != null) {
+            PptxTextLayer.collect(slide, textLayer);
+        }
+
+        drawSlide(slide, g2, warnings);
+        drawCharts(g2, slide, charts, textLayer, warnings);
+    }
+
+    private static void configureGraphics(Graphics2D g2) {
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS,
+                RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_RENDERING,
+                RenderingHints.VALUE_RENDER_QUALITY);
+        g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,
+                RenderingHints.VALUE_STROKE_PURE);
+        g2.setRenderingHint(Drawable.FONT_HANDLER, new PptxFontManager());
+    }
+
+    private static void drawSlide(XSLFSlide slide, Graphics2D g2,
+                                  List<ConversionWarning> warnings) {
+        try {
+            slide.draw(g2);
+        } catch (RuntimeException e) {
+            warnings.add(new ConversionWarning(WarningCode.SHAPE_UNSUPPORTED,
+                    "Slide " + slide.getSlideNumber(), null,
+                    "failed to render slide: " + e.getMessage()));
+        }
     }
 
     private static void drawCharts(Graphics2D g2, XSLFSlide slide, ChartRenderer charts,

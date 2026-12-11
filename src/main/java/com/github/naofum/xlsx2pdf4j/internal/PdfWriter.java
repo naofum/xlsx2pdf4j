@@ -20,12 +20,14 @@ import com.github.naofum.xlsx2pdf4j.api.ErrorCode;
 import com.github.naofum.xlsx2pdf4j.api.ImageCompression;
 import com.github.naofum.xlsx2pdf4j.api.PdfMetadata;
 import com.github.naofum.xlsx2pdf4j.api.Xlsx2PdfException;
+import de.rototor.pdfbox.graphics2d.PdfBoxGraphics2D;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
@@ -34,6 +36,7 @@ import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocume
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineNode;
 
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -47,6 +50,7 @@ import java.util.Calendar;
 import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * Writes rendered pages into a PDF. Pages are embedded as raster images because
@@ -106,6 +110,31 @@ public final class PdfWriter implements AutoCloseable {
             }
         } catch (IOException e) {
             throw new Xlsx2PdfException(ErrorCode.INTERNAL, "cannot add PDF page", e);
+        }
+    }
+
+    public void addVectorPage(double pageWidth, double pageHeight,
+                              Consumer<Graphics2D> painter,
+                              List<PlacedText> textLayer) throws Xlsx2PdfException {
+        try {
+            PDPage page = new PDPage(new PDRectangle((float) pageWidth, (float) pageHeight));
+            document.addPage(page);
+            PdfBoxGraphics2D graphics = new PdfBoxGraphics2D(document,
+                    (float) pageWidth, (float) pageHeight);
+            try {
+                painter.accept(graphics);
+            } finally {
+                graphics.dispose();
+            }
+            PDFormXObject form = graphics.getXFormObject();
+            try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+                content.drawForm(form);
+                if (textLayer != null && !textLayer.isEmpty()) {
+                    writeTextLayer(content, pageHeight, textLayer);
+                }
+            }
+        } catch (IOException e) {
+            throw new Xlsx2PdfException(ErrorCode.INTERNAL, "cannot add vector PDF page", e);
         }
     }
 
