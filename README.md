@@ -53,7 +53,7 @@ dependencies {
 }
 ```
 
-DOCX対応、行高の自動拡張、`applyBorder` 未設定時の罫線表示、PDFメタデータ設定、PDFしおり、PowerPointベクター出力を含む `v1.2.0` は、タグ作成後にJitPackから取得できます。JitPackのMavenを3.9.11に固定するため、Maven Wrapperを同梱しています。
+DOCX対応、行高の自動拡張、`applyBorder` 未設定時の罫線表示、PDFメタデータ設定、PDFしおり、PowerPointベクター出力、`normAutofit` 対応を含む `v1.2.0` は、タグ作成後にJitPackから取得できます。JitPackのMavenを3.9.11に固定するため、Maven Wrapperを同梱しています。
 
 Java:
 
@@ -298,6 +298,7 @@ Docx2Pdf.convert(input, output,
 - `vectorOutput(true)` で図形・テキストをベクター化（埋め込み画像はラスタのまま）
 - スライドマスター、レイアウト、背景、スライド番号、日付プレースホルダー
 - テキスト、箇条書き、段落、オートシェイプ、コネクタ、グループ、画像、表
+- `normAutofit` の自動縮小を実フォントメトリクスで近似
 - グラフは XChart で上書き描画（縦棒・横棒・折れ線・エリア・円・ドーナツ）
 - テーマフォントは同梱の Noto Sans JP に正規化
 - 不可視テキスト層（検索・コピー用、位置は近似）
@@ -326,7 +327,7 @@ Docx2Pdf.convert(input, output,
 - セルの線形グラデーション角度はセルの縦横比で補正しない
 - EMF / WMF は対象外
 - 先頭ページ・偶数ページ別ヘッダー / フッターは対象外
-- `normAutofit` の自動縮小は近似
+- `normAutofit` はJava2Dのフォントメトリクスで図形内に収まるよう近似するため、PowerPointと数%異なる場合がある
 - 行高未指定の行の自動拡張は、横書き・文字列（キャッシュ済み数式の文字列結果を含む）が対象。結合セルは1行分のフォント高さのみ拡張し、折り返しによる複数行拡張は行わない。縦書き・回転、縮小表示は対象外。リッチテキストはセル基準フォントで近似し、フォントメトリクスの差によりExcelと数pt異なる場合がある
 - 図形枠線の `cmpd` は `dbl` のみ対応（`thickThin` / `thinThick` / `tri` は単線で近似）
 - 円形矢印はセグメント化したリングと三角形ヘッドで近似（`adj` 未対応）
@@ -408,7 +409,7 @@ Word:
 
 ページ数は Word 16 の表示と一致することを確認しています。`DocxConversionTest` が変換、ページ数、テキスト層を確認します。DOCXのgolden PDFは現時点では未追加です。
 
-PDFのメタデータとしおりは、`PdfMetadataTest` と `PdfBookmarksTest` で確認します。
+PDFのメタデータとしおりは、`PdfMetadataTest` と `PdfBookmarksTest` で確認します。PowerPointの `normAutofit` は `PptxTextAutofitTest` と `PptxAutofitRenderingTest` で確認します。
 
 再生成:
 

@@ -56,6 +56,7 @@ public final class PptxSlideRenderer {
         Graphics2D g2 = image.createGraphics();
         try {
             configureGraphics(g2);
+            applyAutofit(slide);
             g2.setColor(Color.WHITE);
             g2.fillRect(0, 0, width, height);
             g2.scale(scale, scale);
@@ -82,6 +83,7 @@ public final class PptxSlideRenderer {
                                   List<ConversionWarning> warnings) {
         Dimension size = presentation.getPageSize();
         configureGraphics(g2);
+        applyAutofit(slide);
         g2.setColor(Color.WHITE);
         g2.fillRect(0, 0, (int) Math.ceil(size.getWidth()),
                 (int) Math.ceil(size.getHeight()));
@@ -92,6 +94,17 @@ public final class PptxSlideRenderer {
 
         drawSlide(slide, g2, warnings);
         drawCharts(g2, slide, charts, textLayer, warnings);
+    }
+
+    private static void applyAutofit(XSLFSlide slide) {
+        BufferedImage image = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        try {
+            configureGraphics(graphics);
+            PptxTextAutofit.apply(slide, graphics);
+        } finally {
+            graphics.dispose();
+        }
     }
 
     private static void configureGraphics(Graphics2D g2) {
