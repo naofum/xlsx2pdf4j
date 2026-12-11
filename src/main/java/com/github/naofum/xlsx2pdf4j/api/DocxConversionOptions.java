@@ -33,6 +33,7 @@ public final class DocxConversionOptions {
     private final boolean strict;
     private final PdfMetadata pdfMetadata;
     private final boolean headingBookmarks;
+    private final boolean vectorOutput;
 
     private DocxConversionOptions(Builder builder) {
         this.dpi = builder.dpi;
@@ -44,6 +45,7 @@ public final class DocxConversionOptions {
         this.strict = builder.strict;
         this.pdfMetadata = builder.pdfMetadata;
         this.headingBookmarks = builder.headingBookmarks;
+        this.vectorOutput = builder.vectorOutput;
     }
 
     public static Builder builder() {
@@ -92,6 +94,14 @@ public final class DocxConversionOptions {
         return headingBookmarks;
     }
 
+    /**
+     * Whether pages are written as vector shapes and text outlines instead of
+     * page-sized raster images. Embedded images remain raster.
+     */
+    public boolean vectorOutput() {
+        return vectorOutput;
+    }
+
     public static final class Builder {
 
         private int dpi = 200;
@@ -103,6 +113,7 @@ public final class DocxConversionOptions {
         private boolean strict;
         private PdfMetadata pdfMetadata;
         private boolean headingBookmarks;
+        private boolean vectorOutput;
 
         private Builder() {
         }
@@ -163,6 +174,15 @@ public final class DocxConversionOptions {
         /** Adds nested PDF bookmarks for Word heading styles. */
         public Builder headingBookmarks(boolean headingBookmarks) {
             this.headingBookmarks = headingBookmarks;
+            return this;
+        }
+
+        /**
+         * Writes pages as vector shapes and text outlines. Embedded images
+         * stay raster. The default is false (page-sized raster images).
+         */
+        public Builder vectorOutput(boolean vectorOutput) {
+            this.vectorOutput = vectorOutput;
             return this;
         }
 

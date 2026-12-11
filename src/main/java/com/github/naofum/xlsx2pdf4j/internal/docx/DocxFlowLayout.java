@@ -26,6 +26,7 @@ import com.github.naofum.xlsx2pdf4j.internal.PdfWriter;
 import com.github.naofum.xlsx2pdf4j.internal.PlacedText;
 import com.github.naofum.xlsx2pdf4j.internal.TextLayoutEngine;
 import com.github.naofum.xlsx2pdf4j.internal.drawingml.ShapePainter;
+import de.rototor.pdfbox.graphics2d.PdfBoxGraphics2D;
 import org.apache.poi.xwpf.model.XWPFHeaderFooterPolicy;
 import org.apache.poi.xwpf.usermodel.XWPFFieldRun;
 import org.apache.poi.xwpf.usermodel.XWPFHeaderFooter;
@@ -221,10 +222,16 @@ final class DocxFlowLayout {
             return;
         }
         drawFooter();
-        current.g2.dispose();
-        pdf.addPage(current.image, model.pageSetup().width(), model.pageSetup().height(),
-                current.textLayer);
-        current.image.flush();
+        if (options.vectorOutput()) {
+            pdf.addVectorPage(current.vectorGraphics,
+                    model.pageSetup().width(), model.pageSetup().height(),
+                    current.textLayer);
+        } else {
+            current.g2.dispose();
+            pdf.addPage(current.image, model.pageSetup().width(), model.pageSetup().height(),
+                    current.textLayer);
+            current.image.flush();
+        }
         current = null;
     }
 
@@ -314,25 +321,41 @@ final class DocxFlowLayout {
     private final class Page {
         private final int pageNumber;
         private final BufferedImage image;
+        private final PdfBoxGraphics2D vectorGraphics;
         private final Graphics2D g2;
         private final List<PlacedText> textLayer;
         private double y;
 
-        private Page(int pageNumber) {
+        private Page(int pageNumber) throws Xlsx2PdfException {
             this.pageNumber = pageNumber;
-            double scale = options.dpi() / 72.0;
-            this.image = new BufferedImage(
-                    Math.max(1, (int) Math.round(model.pageSetup().width() * scale)),
-                    Math.max(1, (int) Math.round(model.pageSetup().height() * scale)),
-                    BufferedImage.TYPE_INT_RGB);
-            this.g2 = image.createGraphics();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g2.setColor(Color.WHITE);
-            g2.fillRect(0, 0, image.getWidth(), image.getHeight());
-            g2.scale(scale, scale);
+            if (options.vectorOutput()) {
+                this.image = null;
+                this.vectorGraphics = pdf.createVectorGraphics(
+                        model.pageSetup().width(), model.pageSetup().height());
+                this.g2 = vectorGraphics;
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2.setColor(Color.WHITE);
+                g2.fillRect(0, 0, (int) Math.ceil(model.pageSetup().width()),
+                        (int) Math.ceil(model.pageSetup().height()));
+            } else {
+                double scale = options.dpi() / 72.0;
+                this.image = new BufferedImage(
+                        Math.max(1, (int) Math.round(model.pageSetup().width() * scale)),
+                        Math.max(1, (int) Math.round(model.pageSetup().height() * scale)),
+                        BufferedImage.TYPE_INT_RGB);
+                this.vectorGraphics = null;
+                this.g2 = image.createGraphics();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2.setColor(Color.WHITE);
+                g2.fillRect(0, 0, image.getWidth(), image.getHeight());
+                g2.scale(scale, scale);
+            }
             this.textLayer = options.textLayerMode() == TextLayerMode.INVISIBLE
                     ? new ArrayList<>() : null;
             this.y = bodyTop();

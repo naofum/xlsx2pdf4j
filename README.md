@@ -3,7 +3,7 @@
 Excel（`.xlsx` / `.xlsm`）、PowerPoint（`.pptx` / `.pptm`）、Word（`.docx` / `.docm`）を Office / LibreOffice に依存せず PDF に変換する Java ライブラリです。
 
 - 入力: `.xlsx` / `.xlsm` / `.pptx` / `.pptm` / `.docx` / `.docm`（マクロは無視）
-- 出力: ページ単位のラスタ画像、またはPowerPointのベクター出力（オプトイン）を埋め込んだ PDF
+- 出力: ページ単位のラスタ画像、またはPowerPoint・Wordのベクター出力（オプトイン）を埋め込んだ PDF
 - 描画: Apache POI + Java2D + Apache PDFBox + pdfbox-graphics2d + XChart
 - 検索・コピー用の不可視テキスト層を付与
 - Java 17 以上
@@ -53,7 +53,7 @@ dependencies {
 }
 ```
 
-DOCX対応、行高の自動拡張、`applyBorder` 未設定時の罫線表示、PDFメタデータ設定、PDFしおり、PowerPointベクター出力、`normAutofit` 対応を含む `v1.2.0` は、タグ作成後にJitPackから取得できます。JitPackのMavenを3.9.11に固定するため、Maven Wrapperを同梱しています。
+DOCX対応、行高の自動拡張、`applyBorder` 未設定時の罫線表示、PDFメタデータ設定、PDFしおり、PowerPoint・Wordベクター出力、`normAutofit` 対応を含む `v1.2.0` は、タグ作成後にJitPackから取得できます。JitPackのMavenを3.9.11に固定するため、Maven Wrapperを同梱しています。
 
 Java:
 
@@ -131,6 +131,19 @@ System.out.println(result.warnings());
 ```
 
 DOCXの失敗は `Docx2PdfException` で通知されます。
+
+#### Word ベクター出力
+
+`vectorOutput(true)` を指定すると、段落・表・図形・ヘッダー・フッターをベクターとしてPDFに書き出します。埋め込み画像はラスタのままです。
+
+```java
+Docx2Pdf.convert(input, output,
+        DocxConversionOptions.builder()
+                .vectorOutput(true)
+                .build());
+```
+
+既定は従来どおりラスタ出力です。ベクター出力では `dpi` はページ全体の解像度には使われません。検索・コピー用の不可視テキスト層は従来どおり付与されます。
 
 ### PDFメタデータ
 
@@ -241,6 +254,7 @@ Docx2Pdf.convert(input, output,
 | `strict` | `false` | 未対応要素で例外にする |
 | `pdfMetadata` | 未指定 | PDFのTitle/Author/Subject/Keywords/Creator/Producer/日時 |
 | `headingBookmarks` | `false` | Word見出しを階層化したPDFしおりとして追加 |
+| `vectorOutput` | `false` | ページをベクター図形・テキストアウトラインで出力 |
 
 `strict` モードでは、Excelは `SHAPE_UNSUPPORTED`、`IMAGE_UNSUPPORTED`、`FONT_MISSING`、`FORMULA_NO_CACHE` が例外になります。`SHAPE_APPROXIMATED` と `PAGE_LIMIT` は警告のまま処理を継続します。PowerPointは `SHAPE_UNSUPPORTED`、`IMAGE_UNSUPPORTED`、`CHART_SKIPPED`、`SMART_ART_SKIPPED` が例外になります。Wordは `SHAPE_UNSUPPORTED`、`IMAGE_UNSUPPORTED` が例外になります。
 
@@ -307,6 +321,7 @@ Docx2Pdf.convert(input, output,
 ### Word
 
 - `.docx` / `.docm` の段落・見出し・改ページをページ単位でフロー配置
+- `vectorOutput(true)` で段落・表・図形をベクター化（埋め込み画像はラスタのまま）
 - フォント、サイズ、太字、斜体、下線、色、配置、行間、インデント
 - 箇条書き・番号付き見出し（`numbering.xml` の一般的な形式）
 - 基本的な表（固定列幅、罫線、セル内の段落）
@@ -369,6 +384,8 @@ Docx2Pdf.convert(input, output,
 - 浮動画像の回り込み、段組み、高度なセクション区切りは未対応
 - ヘッダー/フッター内の図形・表はテキストとして近似
 - Word のページ数・改ページは Word のレイアウトエンジンと完全一致しない
+- Wordのベクター出力ではテキストがアウトライン化されるため、検索・コピーは不可視テキスト層に依存する
+- Wordのベクター出力でも埋め込み画像はラスタのまま。テキスト量の多い文書ではファイルサイズが増える場合がある
 
 ## テスト
 
@@ -407,7 +424,7 @@ Word:
 - `testdata/validation/sample1.docx`: タイトルページ、見出し、本文、ヘッダー/フッター、改ページ（3ページ）
 - `testdata/validation/sample2.docx`: 表、見出し、本文、番号付き見出し（2ページ）
 
-ページ数は Word 16 の表示と一致することを確認しています。`DocxConversionTest` が変換、ページ数、テキスト層を確認します。DOCXのgolden PDFは現時点では未追加です。
+ページ数は Word 16 の表示と一致することを確認しています。`DocxConversionTest` が変換、ページ数、テキスト層を確認し、`DocxVectorOutputTest` がベクター出力を確認します。DOCXのgolden PDFは現時点では未追加です。
 
 PDFのメタデータとしおりは、`PdfMetadataTest` と `PdfBookmarksTest` で確認します。PowerPointの `normAutofit` は `PptxTextAutofitTest` と `PptxAutofitRenderingTest` で確認します。
 

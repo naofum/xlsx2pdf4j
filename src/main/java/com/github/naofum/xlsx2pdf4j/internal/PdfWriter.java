@@ -113,20 +113,23 @@ public final class PdfWriter implements AutoCloseable {
         }
     }
 
-    public void addVectorPage(double pageWidth, double pageHeight,
-                              Consumer<Graphics2D> painter,
+    public PdfBoxGraphics2D createVectorGraphics(double pageWidth, double pageHeight)
+            throws Xlsx2PdfException {
+        try {
+            return new PdfBoxGraphics2D(document, (float) pageWidth, (float) pageHeight);
+        } catch (IOException e) {
+            throw new Xlsx2PdfException(ErrorCode.INTERNAL,
+                    "cannot create vector PDF graphics", e);
+        }
+    }
+
+    public void addVectorPage(PdfBoxGraphics2D graphics, double pageWidth, double pageHeight,
                               List<PlacedText> textLayer) throws Xlsx2PdfException {
         try {
+            graphics.dispose();
+            PDFormXObject form = graphics.getXFormObject();
             PDPage page = new PDPage(new PDRectangle((float) pageWidth, (float) pageHeight));
             document.addPage(page);
-            PdfBoxGraphics2D graphics = new PdfBoxGraphics2D(document,
-                    (float) pageWidth, (float) pageHeight);
-            try {
-                painter.accept(graphics);
-            } finally {
-                graphics.dispose();
-            }
-            PDFormXObject form = graphics.getXFormObject();
             try (PDPageContentStream content = new PDPageContentStream(document, page)) {
                 content.drawForm(form);
                 if (textLayer != null && !textLayer.isEmpty()) {
@@ -136,6 +139,19 @@ public final class PdfWriter implements AutoCloseable {
         } catch (IOException e) {
             throw new Xlsx2PdfException(ErrorCode.INTERNAL, "cannot add vector PDF page", e);
         }
+    }
+
+    public void addVectorPage(double pageWidth, double pageHeight,
+                              Consumer<Graphics2D> painter,
+                              List<PlacedText> textLayer) throws Xlsx2PdfException {
+        PdfBoxGraphics2D graphics = createVectorGraphics(pageWidth, pageHeight);
+        try {
+            painter.accept(graphics);
+        } catch (RuntimeException | Error e) {
+            graphics.dispose();
+            throw e;
+        }
+        addVectorPage(graphics, pageWidth, pageHeight, textLayer);
     }
 
     private void writeTextLayer(PDPageContentStream content, double pageHeight,

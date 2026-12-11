@@ -77,6 +77,13 @@ class DocxConversionOptionsTest {
     }
 
     @Test
+    void vectorOutputIsOptIn() {
+        assertThat(DocxConversionOptions.defaults().vectorOutput()).isFalse();
+        assertThat(DocxConversionOptions.builder().vectorOutput(true).build().vectorOutput())
+                .isTrue();
+    }
+
+    @Test
     void rejectsInvalidValues() {
         assertThatThrownBy(() -> DocxConversionOptions.builder().dpi(71))
                 .isInstanceOf(IllegalArgumentException.class);
